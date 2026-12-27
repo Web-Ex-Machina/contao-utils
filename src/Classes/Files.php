@@ -22,6 +22,7 @@ use Contao\System;
 use Contao\CoreBundle\ContaoCoreBundle;
 use InvalidArgumentException;
 use Symfony\Component\Filesystem\Path;
+use UnexpectedValueException;
 
 class Files
 {
@@ -161,7 +162,9 @@ class Files
      * @param string $file file name
      * @param string $type file type (extensions)
      *
-     * @throws Exception
+     * @throws InvalidArgumentException If the image type is missing or not allowed
+     * @throws UnexpectedValueException If the Base64 data cannot be decoded
+     * @throws Exception If Contao cannot write the file
      */
     public static function base64ToImage(string $data, string $folder, string $file, string $type = ''): File
     {
@@ -174,13 +177,13 @@ class Files
         $validTypes = version_compare(ContaoCoreBundle::getVersion(), '5.0', '<') ? explode(",", Config::get('validImageTypes')) : System::getContainer()->getParameter('contao.image.valid_extensions');
 
         if (!$type || !\in_array($type, $validTypes)) {
-            throw new \Exception('No valid type found');
+            throw new InvalidArgumentException('No valid type found');
         }
 
         $data = base64_decode($data);
 
-        if ($data === '' || $data === '0') {
-            throw new Exception('base64_decode failed');
+        if ($data === false || $data === '' || $data === '0') {
+            throw new UnexpectedValueException('base64_decode failed');
         }
 
         $path = $folder.'/'.$file.'.'.$type;
